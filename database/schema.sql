@@ -28,6 +28,7 @@ create table if not exists clothing_items (
   category text not null check (category in (
     'Tops', 'Bottoms', 'Dresses', 'Outerwear', 'Shoes', 'Accessories'
   )),
+  clothing_type text,
   color text,
   icon text,
   -- Store a relative file path or object URL, never image bytes in SQLite.
@@ -86,3 +87,38 @@ after update on events for each row
 begin
   update events set updated_at = current_timestamp where id = old.id;
 end;
+
+create table if not exists google_calendar_connections (
+  account_id text primary key,
+  session_hash text unique,
+  refresh_token text not null,
+  outfit_calendar_id text
+);
+
+create table if not exists google_calendar_events (
+  event_id text primary key references events(id) on delete cascade,
+  account_id text not null references google_calendar_connections(account_id),
+  calendar_id text not null,
+  remote_id text not null,
+  end_date text not null,
+  event_url text,
+  schedule text not null,
+  active integer not null default 1,
+  unique (account_id, calendar_id, remote_id)
+);
+
+create table if not exists google_calendar_exports (
+  account_id text not null references google_calendar_connections(account_id),
+  event_id text not null,
+  remote_id text not null,
+  fingerprint text,
+  primary key (account_id, event_id)
+);
+
+create table if not exists google_calendar_photos (
+  account_id text not null references google_calendar_connections(account_id),
+  fingerprint text not null,
+  file_id text not null,
+  file_url text,
+  primary key (account_id, fingerprint)
+);
